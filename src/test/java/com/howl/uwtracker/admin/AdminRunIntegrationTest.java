@@ -6,14 +6,18 @@ import com.howl.uwtracker.domain.Person;
 import com.howl.uwtracker.domain.PlayerCharacter;
 import com.howl.uwtracker.domain.Profession;
 import com.howl.uwtracker.domain.Run;
+import com.howl.uwtracker.domain.RunMvpAward;
 import com.howl.uwtracker.domain.RunObjective;
 import com.howl.uwtracker.domain.RunParticipant;
+import com.howl.uwtracker.repository.RunMvpAwardRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockHttpSession;
 
 import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -26,6 +30,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * just a mocked repository. Seeding style mirrors LoserboardIntegrationTest.
  */
 class AdminRunIntegrationTest extends AbstractIntegrationTest {
+
+    @Autowired
+    private RunMvpAwardRepository runMvpAwardRepository;
 
     private GameMap map() {
         return gameMapRepository.getReferenceById(UNDERWORLD_MAP_ID);
@@ -162,6 +169,45 @@ class AdminRunIntegrationTest extends AbstractIntegrationTest {
 
         assertThat(runRepository.findById(keptDuo.getId())).isPresent();
         assertThat(runRepository.findById(wipedDuo.getId())).isEmpty();
+    }
+
+    @Test
+    void deleteRunRemovesOnlyThatRunAndCascadesEverythingUnderIt() throws Exception {
+        MockHttpSession session = adminSession();
+        GameMap map = map();
+        Profession warrior = professionRepository.findById(1).orElseThrow();
+        Person owner = personEntity("owner-" + System.nanoTime());
+
+        Run doomed = seedRun(map, participant(character(owner, "R" + System.nanoTime()), "R", warrior, 0));
+        RunParticipant mvp = runParticipantRepository.findByRun_IdOrderByPartyIndexAsc(doomed.getId()).get(0);
+        runMvpAwardRepository.save(new RunMvpAward(doomed, mvp, null));
+        Run kept = seedRun(map, participant(character(owner, "S" + System.nanoTime()), "S", warrior, 0));
+
+        mockMvc.perform(delete("/api/admin/runs/" + doomed.getId()).session(session))
+                .andExpect(status().isNoContent());
+
+        assertThat(runRepository.findById(doomed.getId())).isEmpty();
+        assertThat(runParticipantRepository.findByRun_IdOrderByPartyIndexAsc(doomed.getId())).isEmpty();
+        assertThat(runObjectiveRepository.findByRun_IdOrderBySequenceAsc(doomed.getId())).isEmpty();
+        assertThat(runMvpAwardRepository.findByRun_Id(doomed.getId())).isEmpty();
+
+        assertThat(runRepository.findById(kept.getId())).isPresent();
+        assertThat(runParticipantRepository.findByRun_IdOrderByPartyIndexAsc(kept.getId())).hasSize(1);
+    }
+
+    @Test
+    void deleteRunReturnsNotFoundForUnknownId() throws Exception {
+        mockMvc.perform(delete("/api/admin/runs/" + Long.MAX_VALUE).session(adminSession()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deleteRunRejectsNonAdminSession() throws Exception {
+        Run run = seedRun(map());
+        MockHttpSession session = signup("not-admin-" + System.nanoTime(), "password123");
+        mockMvc.perform(delete("/api/admin/runs/" + run.getId()).session(session))
+                .andExpect(status().isForbidden());
+        assertThat(runRepository.findById(run.getId())).isPresent();
     }
 
     @Test

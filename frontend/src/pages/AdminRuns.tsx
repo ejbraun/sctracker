@@ -1,3 +1,4 @@
+import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
 import type { UnregisteredRunsCount, WipeUnregisteredRunsResult } from '../api/types';
@@ -32,6 +33,28 @@ export function AdminRuns() {
     }
   }
 
+  const [runIdInput, setRunIdInput] = useState('');
+  const runId = /^\d+$/.test(runIdInput.trim()) ? runIdInput.trim() : null;
+
+  const deleteRunMutation = useMutation({
+    mutationFn: (id: string) => api.delete<void>(`/admin/runs/${id}`),
+    onSuccess: (_data, id) => {
+      setRunIdInput('');
+      queryClient.removeQueries({ queryKey: ['run', id] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'runs', 'unregistered-count'] });
+    },
+  });
+
+  function handleDeleteRun(event: FormEvent) {
+    event.preventDefault();
+    if (runId == null) {
+      return;
+    }
+    if (window.confirm(`Permanently delete run #${runId} and all of its data? This cannot be undone.`)) {
+      deleteRunMutation.mutate(runId);
+    }
+  }
+
   const count = countQuery.data?.count ?? 0;
 
   return (
@@ -57,6 +80,31 @@ export function AdminRuns() {
         <button onClick={handleWipe} disabled={wipeMutation.isPending || count === 0}>
           Wipe unregistered runs
         </button>
+      </Panel>
+
+      <Panel>
+        <h2>Delete a run</h2>
+        <p>
+          Permanently deletes one run by ID, along with its objectives, participants, item drops, failure reasons
+          and MVP award. This cannot be undone.
+        </p>
+
+        <ErrorBanner error={deleteRunMutation.error} />
+        {deleteRunMutation.isSuccess && <p>Deleted run #{deleteRunMutation.variables}.</p>}
+
+        <form onSubmit={handleDeleteRun}>
+          <input
+            type="text"
+            inputMode="numeric"
+            placeholder="Run ID"
+            aria-label="Run ID"
+            value={runIdInput}
+            onChange={(event) => setRunIdInput(event.target.value)}
+          />{' '}
+          <button type="submit" disabled={deleteRunMutation.isPending || runId == null}>
+            Delete run
+          </button>
+        </form>
       </Panel>
     </div>
   );
