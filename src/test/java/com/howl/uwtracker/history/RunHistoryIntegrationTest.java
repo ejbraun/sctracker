@@ -163,7 +163,7 @@ class RunHistoryIntegrationTest extends AbstractIntegrationTest {
         runObjectiveRepository.save(new RunObjective(run, 0, "First", 2, 0L, 1000L, 1000L, 0));
 
         runParticipantRepository.save(new RunParticipant(run, null, "SlotTwo", ranger, null, "T2", 1, true, false, false, 0, null));
-        runParticipantRepository.save(new RunParticipant(run, null, "SlotOne", warrior, null, "T1", 0, true, false, false, 0, null));
+        runParticipantRepository.save(new RunParticipant(run, null, "SlotOne", warrior, null, "T1", 0, true, false, false, 0, null, -3));
 
         mockMvc.perform(get("/api/runs/" + run.getId()).session(session))
                 .andExpect(status().isOk())
@@ -175,7 +175,9 @@ class RunHistoryIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.participants.length()").value(2))
                 .andExpect(jsonPath("$.participants[0].raw_name").value("SlotOne"))
                 .andExpect(jsonPath("$.participants[0].primary_profession").value("Warrior"))
-                .andExpect(jsonPath("$.participants[1].raw_name").value("SlotTwo"));
+                .andExpect(jsonPath("$.participants[0].gambling_stone_net").value(-3))
+                .andExpect(jsonPath("$.participants[1].raw_name").value("SlotTwo"))
+                .andExpect(jsonPath("$.participants[1].gambling_stone_net").doesNotExist());
     }
 
     @Test

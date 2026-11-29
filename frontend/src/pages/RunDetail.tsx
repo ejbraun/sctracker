@@ -7,8 +7,19 @@ import { StatusBadge } from '../components/StatusBadge';
 import { RoleBadge } from '../components/RoleBadge';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { formatDate, formatDuration } from '../common/format';
-import { mapById, sizeLabel } from '../common/maps';
+import { mapById, mapSupportsGambling, sizeLabel } from '../common/maps';
 import styles from './RunDetail.module.css';
+
+// The gamble only happens after a successful run, so an unsuccessful one has nothing to show.
+function formatStoneNet(completed: boolean, net: number | null): string {
+  if (!completed) {
+    return 'N/A';
+  }
+  if (net == null) {
+    return 'No Gamba';
+  }
+  return net > 0 ? `+${net}` : String(net);
+}
 
 /** specs/frontend/05-run-history.md — "/runs/:id". */
 export function RunDetail() {
@@ -43,6 +54,8 @@ export function RunDetail() {
   // Role column. Display-only; the API still returns primary/secondary_profession.
   const showProfessions =
     !(mapById(String(run.map_id))?.group === 'Dungeon' && run.party_size === 2);
+  // The post-Dhuum stone gamble only exists in the Underworld.
+  const showStones = mapSupportsGambling(String(run.map_id));
 
   return (
     <div>
@@ -123,6 +136,7 @@ export function RunDetail() {
               {showProfessions && <th>Professions</th>}
               {showRoles && <th>Role</th>}
               <th>Deaths</th>
+              {showStones && <th>Stones</th>}
             </tr>
           </thead>
           <tbody>
@@ -146,6 +160,7 @@ export function RunDetail() {
                   </td>
                 )}
                 <td>{participant.deaths}</td>
+                {showStones && <td>{formatStoneNet(run.completed, participant.gambling_stone_net)}</td>}
               </tr>
             ))}
           </tbody>

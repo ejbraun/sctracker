@@ -16,6 +16,6 @@ Results: paginated table (`run_id` → link, map name, date, completed/wipe badg
 `GET /api/runs/{id}`:
 - Header: map name, date, completed/wipe badge, total duration.
 - Objectives table, in `sequence` order: name, status (icon: done/in-progress/not-reached), start/done/duration formatted `mm:ss` (blank for `null`, i.e. sentinel-mapped "not reached" values from spec 02).
-- Participants table, in `party_index` order: name (linked character name if `character_id` is set, else `raw_name` styled as unlinked), profession combo (e.g. "Ranger / Assassin"), role badge (or "unresolved" styling if `role` is `null`, per the role-derivation spec's unmatched-combo case).
+- Participants table, in `party_index` order: name (linked character name if `character_id` is set, else `raw_name` styled as unlinked), profession combo (e.g. "Ranger / Assassin"), role badge (or "unresolved" styling if `role` is `null`, per the role-derivation spec's unmatched-combo case), deaths, and — Underworld runs only — stones won/lost from `gambling_stone_net` ("N/A" for an unsuccessful run, "No Gamba" when `null`, otherwise signed, e.g. "+3" / "-2").
 
 Not found → a 404 empty state, not a crash.

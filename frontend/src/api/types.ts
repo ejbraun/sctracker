@@ -425,6 +425,10 @@ export interface ParticipantEntry {
   is_henchman: boolean;
   // Found in a real payload sample, not originally specced: how many times this participant died.
   deaths: number;
+  // Net Ghastly Summoning Stones won (positive) or lost (negative) in the post-Dhuum gamble. null
+  // means they didn't gamble (a net-zero wash is stored as null too — see UploadRunWriter), or an
+  // older plugin build that doesn't report it.
+  gambling_stone_net: number | null;
 }
 
 // One run_participant flagged as at fault for a run's failure via the plugin's post-run popup, or a
